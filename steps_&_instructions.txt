@@ -1,0 +1,96 @@
+Secure Weather Proxy API
+A resilient Node.js proxy API that implements all the security and reliability features as specified in the assessment.
+
+Setup Instructions
+Prerequisites
+
+Node.js (version 14 or higher)
+npm (comes with Node.js)
+
+Installation:
+1. Install dependencies:
+npm install
+
+
+Running the Application
+Start the server:
+npm start
+For development (with auto-restart):
+npm run dev
+The server will start on http://localhost:3000
+
+API Endpoints
+Main Endpoint
+GET /weather?city=<CITY_NAME>
+Example:
+curl "http://localhost:3000/weather?city=London"
+Health Check
+GET /health
+Root Info
+GET /
+Testing the Features
+1. Basic Weather Request
+curl "http://localhost:3000/weather?city=London"
+2. Test Caching (call same city within 30 seconds)
+curl "http://localhost:3000/weather?city=London"
+# Call again immediately - should return cached response
+curl "http://localhost:3000/weather?city=London"
+3. Test Rate Limiting (call 6 times quickly)
+for i in {1..6}; do curl "http://localhost:3000/weather?city=London$i" & done; wait
+4. Test Circuit Breaker
+Stop your internet or use invalid endpoint to trigger failures, then make requests to see 503 responses.
+5. Monitor Logs
+All requests are logged in JSON format showing:
+
+timestamp
+city
+statusCode
+cached: true/false
+error details (if any)
+
+Expected Responses
+Success (200)
+json{
+  "data": { /* API response */ },
+  "cached": false,
+  "timestamp": "2024-01-15T10:30:00.000Z"
+}
+Rate Limited (429)
+json{
+  "error": "Too many requests, please try again later."
+}
+Circuit Breaker Open (503)
+json{
+  "error": "Service temporarily unavailable. Circuit breaker is open."
+}
+Timeout (504)
+json{
+  "error": "Gateway timeout. External service took too long to respond."
+}
+Bad Gateway (502)
+json{
+  "error": "Bad gateway. Unable to fetch weather data."
+}
+Architecture Highlights
+
+Custom Circuit Breaker: Implements CLOSED → OPEN → HALF_OPEN states
+Exponential Backoff: Progressive retry delays (200ms → 400ms → 800ms)
+AbortController: Proper timeout handling with cleanup
+IP-based Rate Limiting: Express-rate-limit middleware
+Cache Strategy: Node-cache with 30-second TTL
+Comprehensive Error Handling: Different status codes for different failure modes
+Production Logging: Structured JSON logs for monitoring
+
+Environment Variables
+
+PORT: Server port (default: 3000)
+
+Dependencies Used
+
+express: Web framework
+axios: HTTP client with timeout support
+express-rate-limit: Rate limiting middleware
+node-cache: In-memory caching
+
+All features are implemented exactly as specified in the assessment requirements!
+
